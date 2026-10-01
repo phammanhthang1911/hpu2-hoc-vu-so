@@ -1,0 +1,111 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
+using Models;
+using Models.Entities;
+using Models.Requests;
+using Models.Responses;
+using Repository.Interfaces;
+
+namespace Business.Services;
+
+public class AuthService
+{
+    private readonly IUserRepository _users;
+    private readonly IConfiguration _config;
+    private readonly PasswordHasher<User> _hasher = new();
+
+    public AuthService(IUserRepository users, IConfiguration config)
+    {
+        _users = users;
+        _config = config;
+    }
+
+    public async Task<ApiResult<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken ct = default)
+    {
+        var emailLogin = (request.Email ?? "").Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(emailLogin) || string.IsNullOrWhiteSpace(request.Password))
+            return ApiResult<LoginResponse>.Fail("Email hoặc mật khẩu không đúng.");
+
+        var user = await _users.GetByEmailAsync(emailLogin, ct);
+        if (user is null)
+            return ApiResult<LoginResponse>.Fail("Email hoặc mật khẩu không đúng.");
+        if (user.Status == "Locked")
+            return ApiResult<LoginResponse>.Fail("Tài khoản đã bị khóa.");
+        if (!string.Equals(user.Status, UserStatuses.Active, StringComparison.OrdinalIgnoreCase))
+            return ApiResult<LoginResponse>.Fail("Email hoặc mật khẩu không đúng.");
+
+        var verify = _hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
+        if (verify == PasswordVerificationResult.Failed)
+            return ApiResult<LoginResponse>.Fail("Email hoặc mật khẩu không đúng.");
+
+        user.LastLoginAt = DateTime.UtcNow;
+        _users.Update(user);
+        await _users.SaveChangesAsync(ct);
+
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]!));
+        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        var expires = DateTime.UtcNow.AddHours(12);
+
+        var token = new JwtSecurityToken(
+            issuer: _config["Jwt:Issuer"],
+            audience: _config["Jwt:Audience"],
+            claims:
+            [
+                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                new Claim(ClaimTypes.Email, user.Email),
+                new Claim(ClaimTypes.Name, user.DisplayName),
+                new Claim(ClaimTypes.Role, user.Role),
+            ],
+            expires: expires,
+            signingCredentials: creds);
+
+        return ApiResult<LoginResponse>.Ok(new LoginResponse
+        {
+            AccessToken = new JwtSecurityTokenHandler().WriteToken(token),
+            DisplayName = user.DisplayName,
+            Email = user.Email,
+            Role = user.Role,
+        });
+    }
+
+    public async Task<ApiResult<LoginResponse>> RegisterStudentAsync(RegisterStudentRequest req, CancellationToken ct = default)
+    {
+        var email = (req.Email ?? "").Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(req.Password))
+            return ApiResult<LoginResponse>.Fail("Email và mật khẩu bắt buộc.");
+        if (email.Length > 190 || !email.Contains('@') || email.Contains(' '))
+            return ApiResult<LoginResponse>.Fail("Email không hợp lệ.");
+        if (req.Password.Length < 6)
+            return ApiResult<LoginResponse>.Fail("Mật khẩu tối thiểu 6 ký tự.");
+        if (await _users.GetByEmailAsync(email, ct) is not null)
+            return ApiResult<LoginResponse>.Fail("Email đã tồn tại.");
+
+        var user = new User
+        {
+            Email = email,
+            DisplayName = string.IsNullOrWhiteSpace(req.DisplayName) ? email : req.DisplayName.Trim(),
+            UnitName = string.IsNullOrWhiteSpace(req.UnitName) ? null : req.UnitName.Trim(),
+            Role = "Student",
+            Status = "Active",
+        };
+        user.PasswordHash = _hasher.HashPassword(user, req.Password);
+        await _users.AddAsync(user, ct);
+        await _users.SaveChangesAsync(ct);
+        return await LoginAsync(new LoginRequest { Email = email, Password = req.Password }, ct);
+    }
+
+    public async Task<ApiResult<List<User>>> LecturersAsync(CancellationToken ct = default)
+    {
+        var list = await _users.Query()
+            .Where(x => x.Role == "Lecturer" || x.Role == "Admin")
+            .OrderBy(x => x.DisplayName)
+            .ToListAsync(ct);
+        foreach (var u in list) u.PasswordHash = "";
+        return ApiResult<List<User>>.Ok(list);
+    }
+}
