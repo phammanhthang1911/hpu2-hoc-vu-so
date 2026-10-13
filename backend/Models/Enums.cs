@@ -16,6 +16,7 @@ public static class UserStatuses
 public static class PublishStatuses
 {
     public const string Draft = "Draft";
+    public const string Pending = "Pending";
     public const string Published = "Published";
 }
 

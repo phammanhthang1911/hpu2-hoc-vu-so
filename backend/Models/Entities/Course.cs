@@ -14,13 +14,13 @@ public class Course
     public string Category { get; set; } = "skills";
     public string Tone { get; set; } = "red";
     public string? Label { get; set; }
-    public string Status { get; set; } = "Draft";
+    public string Status { get; set; } = PublishStatuses.Draft;
     public int SortOrder { get; set; }
     public Guid? LecturerId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
 
-    public bool IsPublished => Status == "Published";
+    public bool IsPublished => Status == PublishStatuses.Published;
 
     public User? Lecturer { get; set; }
     public ICollection<Lesson> Lessons { get; set; } = new List<Lesson>();

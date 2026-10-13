@@ -9,6 +9,7 @@
       <v-list nav density="compact">
         <v-list-item to="/admin" title="Tổng quan" prepend-icon="mdi-view-dashboard-outline" />
         <v-list-item to="/admin/khoa-hoc" title="Khóa học / bài giảng" prepend-icon="mdi-book-open-page-variant" />
+        <v-list-item v-if="auth.isAdmin" to="/admin/nguoi-dung" title="Người dùng" prepend-icon="mdi-account-group-outline" />
         <v-list-item to="/hoc" title="Xem trang học" prepend-icon="mdi-school-outline" />
       </v-list>
     </v-navigation-drawer>

@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Models;
-using Repository.Interfaces;
+using Business.Repositories;
 
 namespace Repository.Implementation;
 

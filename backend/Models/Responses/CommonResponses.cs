@@ -1,9 +1,7 @@
 namespace Models.Responses;
 
-public class ApiResult<T>
+public class ApiResult<T> : BaseResponse
 {
-    public bool Success { get; set; } = true;
-    public string? Message { get; set; }
     public T? Data { get; set; }
 
     public static ApiResult<T> Ok(T data, string? message = null) =>
@@ -11,16 +9,6 @@ public class ApiResult<T>
 
     public static ApiResult<T> Fail(string message) =>
         new() { Success = false, Message = message };
-}
-
-public class CoursePublicDto
-{
-    public Guid Id { get; set; }
-    public string Code { get; set; } = string.Empty;
-    public string Title { get; set; } = string.Empty;
-    public string? Summary { get; set; }
-    public string Level { get; set; } = string.Empty;
-    public int LessonCount { get; set; }
 }
 
 public class PagedResult<T>

@@ -15,6 +15,7 @@ const router = createRouter({
         { path: '', name: 'admin-home', component: () => import('../pages/admin/AdminHome.vue') },
         { path: 'khoa-hoc', name: 'admin-courses', component: () => import('../pages/admin/CoursesPage.vue') },
         { path: 'khoa-hoc/:id', name: 'admin-course', component: () => import('../pages/admin/CourseEditPage.vue') },
+        { path: 'nguoi-dung', name: 'admin-users', component: () => import('../pages/admin/UsersPage.vue'), meta: { roles: ['Admin'] } },
       ],
     },
     {
@@ -34,7 +35,7 @@ router.beforeEach((to) => {
   const auth = useAuthStore()
   auth.syncFromStorage()
 
-  const needRoles = to.matched.find((r) => r.meta.roles)?.meta.roles
+  const needRoles = [...to.matched].reverse().find((r) => r.meta.roles)?.meta.roles
   const isPublic = to.matched.every((r) => r.meta.public || r.meta.roles == null) && !needRoles
 
   if (needRoles) {

@@ -1,4 +1,4 @@
-namespace Repository.Interfaces;
+namespace Business.Repositories;
 
 public interface IRepositoryBase<T> where T : class
 {

@@ -30,6 +30,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { register } from '../api/action-defines/auth'
 import { useAuthStore } from '../store/auth'
 
 const displayName = ref('')
@@ -49,12 +50,14 @@ async function submit() {
   }
   loading.value = true
   try {
-    await auth.register({
+    const res = await register({
       displayName: displayName.value,
       unitName: unitName.value,
       email: email.value,
       password: password.value,
     })
+    if (!res.success) throw new Error(res.message || 'Không đăng ký được')
+    auth.persist(res)
     router.push('/hoc')
   } catch (e) {
     error.value = e.message || 'Không đăng ký được'

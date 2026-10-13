@@ -1,7 +1,10 @@
 /* Hpu2HocVuSo — schema khớp model .NET hiện tại.
    SSMS: chọn instance → New Query → chạy cả file.
-   Không insert user mẫu ở đây (mật khẩu phải hash bằng ASP.NET Identity).
-   Lần đầu API chạy SeedAsync sẽ đổ admin/gv/sv nếu bảng Users trống.
+   Không insert tài khoản mẫu ở đây; mật khẩu phải được hash bằng ASP.NET Identity.
+
+   Nếu dbo.Courses đã tồn tại, câu ALTER tương ứng là:
+   ALTER TABLE dbo.Courses WITH CHECK ADD CONSTRAINT CK_Courses_Status
+       CHECK (Status IN (N'Draft', N'Pending', N'Published'));
 */
 IF DB_ID(N'Hpu2HocVuSo') IS NULL
     CREATE DATABASE Hpu2HocVuSo;
@@ -49,6 +52,14 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Courses_Code')
     CREATE UNIQUE INDEX IX_Courses_Code ON dbo.Courses(Code);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Courses_Slug')
     CREATE UNIQUE INDEX IX_Courses_Slug ON dbo.Courses(Slug);
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.check_constraints
+    WHERE name = N'CK_Courses_Status'
+      AND parent_object_id = OBJECT_ID(N'dbo.Courses')
+)
+    ALTER TABLE dbo.Courses WITH CHECK
+        ADD CONSTRAINT CK_Courses_Status CHECK (Status IN (N'Draft', N'Pending', N'Published'));
 
 IF OBJECT_ID(N'dbo.Lessons', N'U') IS NULL
 CREATE TABLE dbo.Lessons (

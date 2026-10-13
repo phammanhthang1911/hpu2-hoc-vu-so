@@ -1,67 +1,88 @@
-# Học vụ số — starter cho trường
+# Học vụ số HPU2
 
-Một website: **trang quản trị** (`/admin`) cho phòng đào tạo / giảng viên, **trang học** (`/hoc`) cho học viên xem video bài giảng.
+Ứng dụng quản lý khóa học và bài giảng, gồm API ASP.NET Core và giao diện Vue.
 
-## Frontend nói chuyện với backend thế nào
+## Công nghệ
 
-Đây là phần bạn chưa làm hồi làm backend-only.
+- Backend: .NET 8, ASP.NET Core Web API, Entity Framework Core
+- Database: SQL Server
+- Frontend: Vue 3, Vite, Vuetify
 
+## Cấu trúc dự án
+
+```text
+backend/
+  Api/             HTTP controllers, cấu hình ứng dụng và điểm khởi chạy
+  Business/        Nghiệp vụ và interface repository
+  Repository/      Truy vấn và thao tác dữ liệu bằng Entity Framework Core
+  Models/          Entity, DbContext, request và response models
+  Infrastructure/  Cấu hình database và đăng ký dependency injection
+  database/        Script tạo database và schema
+frontend/
+  src/             Giao diện, router, state và API client
 ```
-Trình duyệt (Vue)
-   |  axios gọi /api/...
-   |  Vite proxy chuyển sang cổng 5080
-   v
-API .NET (Controllers)
-   |  JWT trong header Authorization: Bearer ...
-   v
-Business → Repository → SQL Server (hoặc InMemory lúc dev)
+
+Business phụ thuộc vào interface repository; Repository triển khai các interface đó. Infrastructure đăng ký implementation và cấu hình database.
+
+## Yêu cầu
+
+- .NET 8 SDK
+- Node.js phiên bản LTS
+- SQL Server
+
+## Cấu hình database
+
+1. Chạy `backend/database/01_schema.sql` trên SQL Server để tạo database `Hpu2HocVuSo` và các bảng.
+2. Cấu hình connection string cho API. Có thể đặt trong `backend/Api/appsettings.Development.json`:
+
+```json
+{
+  "ConnectionStrings": {
+    "Default": "Server=localhost;Database=Hpu2HocVuSo;Trusted_Connection=True;TrustServerCertificate=True;Encrypt=False"
+  }
+}
 ```
 
-Luồng đăng nhập:
+Thay `Server` và phương thức xác thực cho phù hợp với môi trường của bạn. Không đưa mật khẩu hoặc thông tin xác thực thật vào source control.
 
-1. Form login gọi `POST /api/auth/login` `{ email, password }`
-2. Backend trả `{ success, data: { accessToken, role, ... } }`
-3. Frontend cất token vào `localStorage`
-4. Mọi request sau gắn `Authorization: Bearer <token>` (xem `src/api/gateway/http.js`)
-5. Router nhìn `role`: Admin/Lecturer → `/admin`, Student → `/hoc`
+API mặc định dùng SQL Server. Nếu cấu hình `Database:Provider` khác `SqlServer`, ứng dụng dùng EF Core InMemory; dữ liệu InMemory không được lưu sau khi API dừng.
 
-Upload video:
+## Chạy ứng dụng
 
-1. Admin chọn file → `POST /api/uploads/video` (multipart)
-2. Backend lưu `wwwroot/uploads/videos/...` trả path `/uploads/videos/xxx.mp4`
-3. Path đó ghi vào bài giảng; trang học phát `<video src="...">`
-4. Vite proxy `/uploads` sang API nên file xem được lúc `npm run dev`
+Mở hai terminal từ thư mục gốc dự án.
 
-## Chạy
+Terminal 1 — API:
 
-```bash
-cd backend/Api
-dotnet run
-# http://localhost:5080/swagger
+```powershell
+dotnet run --project backend/Api/Api.csproj
+```
 
+API mặc định chạy tại `http://localhost:5080`. Swagger có tại `http://localhost:5080/swagger`.
+
+Terminal 2 — frontend:
+
+```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
-# http://localhost:5173
 ```
 
-Tài khoản seed:
+Vite chạy tại `http://localhost:5173` và chuyển tiếp `/api` cùng `/uploads` tới API trên cổng `5080`.
 
-- Admin: admin@school.test / Admin@123 → /admin
-- Giảng viên: gv@school.test / Gv@123 → /admin
-- Học viên: sv@school.test / Sv@123 → /hoc
+Để kiểm tra bản frontend production:
 
-## Bật SQL Server (như chỗ cũ)
+```powershell
+cd frontend
+npm ci
+npm run build
+```
 
-Trong `backend/Api/appsettings.json` đổi:
+## API chính
 
-- Database.Provider = SqlServer
-- ConnectionStrings.Default = Server=localhost;Database=SchoolLms;User Id=sa;Password=...;TrustServerCertificate=True;Encrypt=False
+- `POST /api/auth/login`, `POST /api/auth/register`
+- `GET /api/auth/me`, `GET /api/auth/lecturers`
+- `GET /api/courses/public`, `GET /api/courses`, `GET /api/courses/{id}`
+- Các thao tác tạo, cập nhật, xóa khóa học và bài giảng tại `/api/courses`
+- `POST /api/uploads/video`
 
-EnsureCreated sẽ tạo bảng nếu DB trống. Dev chưa cài SQL: để Provider = InMemory.
-
-## Việc chưa làm (cố ý)
-
-- Phân quyền theo khoa
-- Bài tập / điểm danh
-- CDN video lớn — hiện lưu ổ đĩa server
+Các endpoint quản trị yêu cầu JWT và vai trò phù hợp. Học viên có thể đăng ký qua giao diện; tài khoản quản trị và giảng viên cần được cấp riêng.

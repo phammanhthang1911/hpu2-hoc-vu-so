@@ -18,13 +18,13 @@
 </template>
 <script setup>
 import { onMounted, ref } from 'vue'
-import { listCourses } from '../../api/actions/courses'
+import { getList } from '../../api/action-defines/course'
 const rows = ref([])
 const loading = ref(false)
 onMounted(async () => {
   loading.value = true
   try {
-    const res = await listCourses()
+    const res = await getList()
     rows.value = res.data || []
   } finally {
     loading.value = false

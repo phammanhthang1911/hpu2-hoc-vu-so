@@ -29,6 +29,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { login } from '../api/action-defines/auth'
 import { useAuthStore } from '../store/auth'
 const email = ref('')
 const password = ref('')
@@ -41,7 +42,9 @@ async function submit() {
   error.value = ''
   loading.value = true
   try {
-    await auth.login(email.value, password.value)
+    const res = await login({ email: email.value, password: password.value })
+    if (!res.success) throw new Error(res.message || 'Không đăng nhập được')
+    auth.persist(res)
     const next = typeof route.query.next === 'string' ? route.query.next : ''
     const safe = next.startsWith('/') && !next.startsWith('//')
     if (safe && next.startsWith('/admin') && !auth.isStaff) router.replace('/hoc')

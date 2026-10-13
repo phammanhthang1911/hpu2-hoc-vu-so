@@ -66,7 +66,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { listPublicCourses } from '../api/actions/courses'
+import { getPublic } from '../api/action-defines/course'
 import { useAuthStore } from '../store/auth'
 
 const auth = useAuthStore()
@@ -77,7 +77,7 @@ const loading = ref(false)
 onMounted(async () => {
   loading.value = true
   try {
-    const res = await listPublicCourses()
+    const res = await getPublic()
     courses.value = res.data || []
   } catch {
     courses.value = []

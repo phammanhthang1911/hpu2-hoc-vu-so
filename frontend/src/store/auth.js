@@ -1,5 +1,4 @@
 import { defineStore } from 'pinia'
-import { loginApi, registerApi } from '../api/actions/auth'
 
 const TOKEN_KEY = 'ws_token'
 const PROFILE_KEY = 'ws_profile'
@@ -34,16 +33,6 @@ export const useAuthStore = defineStore('auth', {
       this.profile = res.data
       localStorage.setItem(TOKEN_KEY, this.token)
       localStorage.setItem(PROFILE_KEY, JSON.stringify(this.profile))
-    },
-    async login(email, password) {
-      const res = await loginApi({ email, password })
-      if (!res.success) throw new Error(res.message || 'Login failed')
-      this.persist(res)
-    },
-    async register(payload) {
-      const res = await registerApi(payload)
-      if (!res.success) throw new Error(res.message || 'Register failed')
-      this.persist(res)
     },
     logout() {
       this.token = ''

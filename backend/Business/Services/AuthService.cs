@@ -2,14 +2,15 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using Models;
 using Models.Entities;
 using Models.Requests;
 using Models.Responses;
-using Repository.Interfaces;
+using Models.Responses.User;
+using Business.Repositories;
+using AppUser = Models.Entities.User;
 
 namespace Business.Services;
 
@@ -17,7 +18,7 @@ public class AuthService
 {
     private readonly IUserRepository _users;
     private readonly IConfiguration _config;
-    private readonly PasswordHasher<User> _hasher = new();
+    private readonly PasswordHasher<AppUser> _hasher = new();
 
     public AuthService(IUserRepository users, IConfiguration config)
     {
@@ -31,7 +32,7 @@ public class AuthService
         if (string.IsNullOrWhiteSpace(emailLogin) || string.IsNullOrWhiteSpace(request.Password))
             return ApiResult<LoginResponse>.Fail("Email hoặc mật khẩu không đúng.");
 
-        var user = await _users.GetByEmailAsync(emailLogin, ct);
+        var user = await _users.GetByEmail(emailLogin, ct);
         if (user is null)
             return ApiResult<LoginResponse>.Fail("Email hoặc mật khẩu không đúng.");
         if (user.Status == "Locked")
@@ -82,10 +83,10 @@ public class AuthService
             return ApiResult<LoginResponse>.Fail("Email không hợp lệ.");
         if (req.Password.Length < 6)
             return ApiResult<LoginResponse>.Fail("Mật khẩu tối thiểu 6 ký tự.");
-        if (await _users.GetByEmailAsync(email, ct) is not null)
+        if (await _users.GetByEmail(email, ct) is not null)
             return ApiResult<LoginResponse>.Fail("Email đã tồn tại.");
 
-        var user = new User
+        var user = new AppUser
         {
             Email = email,
             DisplayName = string.IsNullOrWhiteSpace(req.DisplayName) ? email : req.DisplayName.Trim(),
@@ -99,13 +100,18 @@ public class AuthService
         return await LoginAsync(new LoginRequest { Email = email, Password = req.Password }, ct);
     }
 
-    public async Task<ApiResult<List<User>>> LecturersAsync(CancellationToken ct = default)
+    public async Task<ApiResult<List<UserResponse>>> LecturersAsync(CancellationToken ct = default)
     {
-        var list = await _users.Query()
-            .Where(x => x.Role == "Lecturer" || x.Role == "Admin")
-            .OrderBy(x => x.DisplayName)
-            .ToListAsync(ct);
-        foreach (var u in list) u.PasswordHash = "";
-        return ApiResult<List<User>>.Ok(list);
+        var list = await _users.GetLecturers(ct);
+        return ApiResult<List<UserResponse>>.Ok(list.Select(u => new UserResponse
+        {
+            Id = u.Id,
+            Email = u.Email,
+            DisplayName = u.DisplayName,
+            UnitName = u.UnitName,
+            Role = u.Role,
+            Status = u.Status,
+            CreatedAt = u.CreatedAt,
+        }).ToList());
     }
 }

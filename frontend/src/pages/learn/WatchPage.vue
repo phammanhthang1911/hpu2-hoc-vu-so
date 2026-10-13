@@ -43,7 +43,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { getCourse } from '../../api/actions/courses'
+import { getDetail } from '../../api/action-defines/course'
 
 const route = useRoute()
 const course = ref(null)
@@ -64,7 +64,7 @@ const youtubeId = computed(() => {
 })
 
 onMounted(async () => {
-  const res = await getCourse(route.params.id)
+  const res = await getDetail(route.params.id)
   course.value = res.data
   current.value = course.value?.lessons?.[0] || null
 })
